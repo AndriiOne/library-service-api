@@ -48,10 +48,10 @@ class UnauthenticatedBookApiTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data, book_ser.data)
 
-    def test_create_book_forbidden(self):
+    def test_create_book_unauthorized(self):
         res = self.client.post(BOOK_URL, self.payload)
 
-        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertFalse(Book.objects.exists(), "Book should not be created")
 
 
@@ -65,9 +65,8 @@ class AuthenticatedBookApiTests(APITestCase):
             daily_fee=5.00,
         )
         self.user = get_user_model().objects.create_user(
-            "user",
-            "test@test.com",
-            "testpass",
+            email="test@test.com",
+            password="testpass",
         )
         self.client.force_authenticate(self.user)
 
@@ -88,7 +87,7 @@ class AdminBookApiTests(APITestCase):
             daily_fee=5.00,
         )
         self.user = get_user_model().objects.create_user(
-            "admin", "admin@admin.com", "testpass", is_staff=True
+            email="admin@admin.com", password="testpass", is_staff=True
         )
         self.client.force_authenticate(self.user)
 

@@ -11,3 +11,5 @@ sqlparse==0.6.1
 flake8-quotes==3.4.0
 flake8-variables-names==0.0.6
 pep8-naming==0.15.1
+djangorestframework_simplejwt==5.5.1
+PyJWT==2.15.1
