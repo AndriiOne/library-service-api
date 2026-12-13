@@ -48,10 +48,10 @@ class UnauthenticatedBookApiTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(res.data, book_ser.data)
 
-    def test_create_book_forbidden(self):
+    def test_create_book_unauthorized(self):
         res = self.client.post(BOOK_URL, self.payload)
 
-        self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertFalse(Book.objects.exists(), "Book should not be created")
 
 
