@@ -16,6 +16,15 @@ def detail_url(book_id):
 
 
 class BookApiTests(APITestCase):
+    def setUp(self):
+        self.payload = dict(
+            title="New Book",
+            author="New Author",
+            cover=Book.TypeOfCover.HARD,
+            inventory=10,
+            daily_fee=5.00,
+        )
+
     def test_book_list(self):
         book_1 = sample_book()
         book_2 = sample_book(title="Dandy")
@@ -97,3 +106,55 @@ class BookApiTests(APITestCase):
         res = self.client.delete(detail_url(book.id))
 
         self.assertEqual(res.status_code, status.HTTP_204_NO_CONTENT)
+
+        books = Book.objects.filter(id=book.id)
+
+        self.assertFalse(books.exists(), "Book was not deleted")
+
+    def test_book_negative_inventory(self):
+        invalid_payload = self.payload | {
+            "inventory": -5,
+        }
+        res = self.client.post(BOOK_URL, invalid_payload)
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn(
+            "inventory", res.data, "Expected a validation error for inventory"
+        )
+        self.assertFalse(Book.objects.exists(), "Book should not be created")
+
+    def test_create_book_invalid_cover(self):
+        invalid_payload = self.payload | {
+            "cover": "MEDIUM",
+        }
+        res = self.client.post(BOOK_URL, invalid_payload)
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn(
+            "cover", res.data, "Expected a validation error for cover"
+        )
+        self.assertFalse(Book.objects.exists(), "Book should not be created")
+
+    def test_create_book_invalid_daily_fee(self):
+        invalid_payload = self.payload | {
+            "daily_fee": -1,
+        }
+        res = self.client.post(BOOK_URL, invalid_payload)
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn(
+            "daily_fee", res.data, "Expected a validation error for daily fee"
+        )
+        self.assertFalse(Book.objects.exists(), "Book should not be created")
+
+    def test_create_book_without_title(self):
+        invalid_payload = self.payload.copy()
+        invalid_payload.pop("title")
+
+        res = self.client.post(BOOK_URL, invalid_payload)
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn(
+            "title", res.data, "Expected a validation error for title"
+        )
+        self.assertFalse(Book.objects.exists(), "Book should not be created")
