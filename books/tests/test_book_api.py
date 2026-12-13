@@ -65,9 +65,8 @@ class AuthenticatedBookApiTests(APITestCase):
             daily_fee=5.00,
         )
         self.user = get_user_model().objects.create_user(
-            "user",
-            "test@test.com",
-            "testpass",
+            email="test@test.com",
+            password="testpass",
         )
         self.client.force_authenticate(self.user)
 
@@ -88,7 +87,7 @@ class AdminBookApiTests(APITestCase):
             daily_fee=5.00,
         )
         self.user = get_user_model().objects.create_user(
-            "admin", "admin@admin.com", "testpass", is_staff=True
+            email="admin@admin.com", password="testpass", is_staff=True
         )
         self.client.force_authenticate(self.user)
 
