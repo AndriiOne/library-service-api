@@ -1,6 +1,8 @@
 from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -48,6 +50,33 @@ class BorrowingViewSet(
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "is_active",
+                type=OpenApiTypes.STR,
+                description="Only active (not returned)"
+                " borrowings (ex. ?is_active=true)",
+            ),
+            OpenApiParameter(
+                "user_id",
+                type=OpenApiTypes.INT,
+                description="Admin only: filter by user id (ex. ?user_id=3)",
+            ),
+        ]
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @extend_schema(
+        description=(
+            "Return a borrowing: sets actual_return_date to today "
+            "and increases the book inventory by 1. "
+            "Returns 400 if the borrowing is already returned."
+        ),
+        request=None,
+        responses={200: BorrowingReadSerializer},
+    )
     @action(
         methods=["POST"],
         detail=True,
