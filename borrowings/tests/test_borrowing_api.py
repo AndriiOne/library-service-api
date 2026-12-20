@@ -106,3 +106,76 @@ class AuthenticatedBorrowingApiTests(APITestCase):
             Borrowing.objects.exists(),
             "Borrowing object should not be created when expected return date is today",
         )
+
+    def test_list_shows_only_own_borrowings(self):
+        user_2 = sample_user(
+            email="user_2@example.com",
+        )
+        borrowing_1 = sample_borrowing(user=self.user)
+        borrowing_2 = sample_borrowing(user=user_2)
+        res = self.client.get(BORROWING_URL)
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res.data), 1)
+        self.assertEqual(res.data[0]["id"], borrowing_1.id)
+
+    def test_retrieve_other_user_borrowing_returns_404(self):
+        other_user = sample_user(
+            email="user_2@example.com",
+        )
+        borrowing = sample_borrowing(user=other_user)
+        res = self.client.get(detail_url(borrowing.id))
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_filter_is_active(self):
+        borrowing = sample_borrowing(user=self.user)
+        borrowing_2 = sample_borrowing(
+            user=self.user, actual_return_date=date.today()
+        )
+
+        res = self.client.get(f"{BORROWING_URL}?is_active=true")
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res.data), 1)
+        self.assertEqual(res.data[0]["id"], borrowing.id)
+
+    def test_user_id_param_ignored_for_regular_user(self):
+        other_user = sample_user(
+            email="user_2@example.com",
+        )
+        other_borrowing = sample_borrowing(user=other_user)
+        own_borrowing = sample_borrowing(user=self.user)
+
+        res = self.client.get(f"{BORROWING_URL}?user_id={other_user.id}")
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res.data), 1)
+        self.assertEqual(res.data[0]["id"], own_borrowing.id)
+
+
+class AdminBorrowingApiTests(APITestCase):
+    def setUp(self):
+        self.user = sample_user(is_staff=True, email="admin@example.com")
+        self.client.force_authenticate(self.user)
+
+    def test_admin_sees_all_borrowings(self):
+        borrowing = sample_borrowing(user=self.user)
+        other_borrowing = sample_borrowing(user=sample_user())
+
+        res = self.client.get(BORROWING_URL)
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res.data), 2)
+
+    def test_admin_filter_by_user_id(self):
+        other_user = sample_user(
+            email="user_2@example.com",
+        )
+        borrowing = sample_borrowing(user=self.user)
+        other_borrowing = sample_borrowing(user=other_user)
+
+        res = self.client.get(f"{BORROWING_URL}?user_id={other_user.id}")
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res.data), 1)
+        self.assertEqual(res.data[0]["id"], other_borrowing.id)
