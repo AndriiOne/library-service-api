@@ -152,6 +152,35 @@ class AuthenticatedBorrowingApiTests(APITestCase):
         self.assertEqual(len(res.data), 1)
         self.assertEqual(res.data[0]["id"], own_borrowing.id)
 
+    def test_return_borrowing(self):
+        borrowing = sample_borrowing(user=self.user)
+
+        res = self.client.post(f"{BORROWING_URL}{borrowing.id}/return/")
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+        borrowing.refresh_from_db()
+        self.assertEqual(borrowing.actual_return_date, date.today())
+
+    def test_return_borrowing_twice(self):
+        borrowing = sample_borrowing(user=self.user)
+
+        res = self.client.post(f"{BORROWING_URL}{borrowing.id}/return/")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+        res = self.client.post(f"{BORROWING_URL}{borrowing.id}/return/")
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_return_increases_inventory(self):
+        book = sample_book()
+        borrowing = sample_borrowing(user=self.user, book=book)
+
+        res = self.client.post(f"{BORROWING_URL}{borrowing.id}/return/")
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+
+        book.refresh_from_db()
+        self.assertEqual(book.inventory, 11)
+
 
 class AdminBorrowingApiTests(APITestCase):
     def setUp(self):
