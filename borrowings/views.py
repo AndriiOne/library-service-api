@@ -1,5 +1,12 @@
-from rest_framework import viewsets, mixins
+from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
+from books.models import Book
 from borrowings.models import Borrowing
 from borrowings.serializers import (
     BorrowingReadSerializer,
@@ -40,3 +47,31 @@ class BorrowingViewSet(
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+    @action(
+        methods=["POST"],
+        detail=True,
+        url_path="return",
+        permission_classes=[IsAuthenticated],
+    )
+    def return_borrowing(self, request, pk=None):
+        borrowing = self.get_object()
+
+        if borrowing.actual_return_date:
+            return Response(
+                {"detail": "Borrowing has already been returned."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+            borrowing.actual_return_date = timezone.localdate()
+            borrowing.save()
+
+            Book.objects.filter(pk=borrowing.book.pk).update(
+                inventory=F("inventory") + 1
+            )
+
+        borrowing.book.refresh_from_db()
+        serializer = BorrowingReadSerializer(borrowing)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
