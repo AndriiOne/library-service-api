@@ -8,6 +8,7 @@ from books.serializers import BookSerializer
 from books.tests.helpers import (
     sample_book,
 )
+from borrowings.tests.helpers import sample_borrowing
 
 BOOK_URL = reverse("books:book-list")
 
@@ -195,3 +196,15 @@ class AdminBookApiTests(APITestCase):
             "title", res.data, "Expected a validation error for title"
         )
         self.assertFalse(Book.objects.exists(), "Book should not be created")
+
+    def test_delete_book_with_borrowings_returns_409(self):
+        book = sample_book()
+        sample_borrowing(book=book)
+
+        res = self.client.delete(detail_url(book.id))
+
+        self.assertEqual(res.status_code, status.HTTP_409_CONFLICT)
+        self.assertTrue(
+            Book.objects.filter(id=book.id).exists(),
+            "Book with borrowings should not be deleted",
+        )
