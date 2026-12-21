@@ -48,6 +48,22 @@ class RegisterTests(APITestCase):
 
         self.assertFalse(user.is_staff)
 
+    def test_register_weak_password_returns_400(self):
+        res = self.client.post(
+            REGISTER_URL,
+            {
+                "email": "test@example.com",
+                "password": "12345678",
+            },
+        )
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn(
+            "password", res.data, "Expected a validation error for password"
+        )
+        self.assertFalse(
+            get_user_model().objects.exists(), "User should not be created"
+        )
+
 
 class TokenTests(APITestCase):
     def setUp(self):
