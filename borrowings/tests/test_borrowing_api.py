@@ -139,6 +139,18 @@ class AuthenticatedBorrowingApiTests(APITestCase):
         self.assertEqual(len(res.data), 1)
         self.assertEqual(res.data[0]["id"], borrowing.id)
 
+    def test_filter_is_active_false(self):
+        active_borrowing = sample_borrowing(user=self.user)
+        returned_borrowing = sample_borrowing(
+            user=self.user, actual_return_date=date.today()
+        )
+
+        res = self.client.get(f"{BORROWING_URL}?is_active=false")
+
+        self.assertEqual(res.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(res.data), 1)
+        self.assertEqual(res.data[0]["id"], returned_borrowing.id)
+
     def test_user_id_param_ignored_for_regular_user(self):
         other_user = sample_user(
             email="user_2@example.com",
@@ -208,3 +220,9 @@ class AdminBorrowingApiTests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.assertEqual(len(res.data), 1)
         self.assertEqual(res.data[0]["id"], other_borrowing.id)
+
+    def test_admin_invalid_user_id_returns_400(self):
+        res = self.client.get(f"{BORROWING_URL}?user_id=invalid")
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("user_id", res.data)
