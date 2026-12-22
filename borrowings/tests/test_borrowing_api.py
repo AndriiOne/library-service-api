@@ -43,7 +43,7 @@ class AuthenticatedBorrowingApiTests(APITestCase):
         serializer = BorrowingReadSerializer(borrowings, many=True)
 
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(res.data, serializer.data)
+        self.assertEqual(res.data["results"], serializer.data)
 
     def test_authenticated_detail(self):
         borrowing = sample_borrowing(user=self.user)
@@ -116,8 +116,8 @@ class AuthenticatedBorrowingApiTests(APITestCase):
         res = self.client.get(BORROWING_URL)
 
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(res.data), 1)
-        self.assertEqual(res.data[0]["id"], borrowing_1.id)
+        self.assertEqual(len(res.data["results"]), 1)
+        self.assertEqual(res.data["results"][0]["id"], borrowing_1.id)
 
     def test_retrieve_other_user_borrowing_returns_404(self):
         other_user = sample_user(
@@ -136,8 +136,8 @@ class AuthenticatedBorrowingApiTests(APITestCase):
         res = self.client.get(f"{BORROWING_URL}?is_active=true")
 
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(res.data), 1)
-        self.assertEqual(res.data[0]["id"], borrowing.id)
+        self.assertEqual(len(res.data["results"]), 1)
+        self.assertEqual(res.data["results"][0]["id"], borrowing.id)
 
     def test_filter_is_active_false(self):
         active_borrowing = sample_borrowing(user=self.user)
@@ -148,8 +148,8 @@ class AuthenticatedBorrowingApiTests(APITestCase):
         res = self.client.get(f"{BORROWING_URL}?is_active=false")
 
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(res.data), 1)
-        self.assertEqual(res.data[0]["id"], returned_borrowing.id)
+        self.assertEqual(len(res.data["results"]), 1)
+        self.assertEqual(res.data["results"][0]["id"], returned_borrowing.id)
 
     def test_user_id_param_ignored_for_regular_user(self):
         other_user = sample_user(
@@ -161,8 +161,8 @@ class AuthenticatedBorrowingApiTests(APITestCase):
         res = self.client.get(f"{BORROWING_URL}?user_id={other_user.id}")
 
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(res.data), 1)
-        self.assertEqual(res.data[0]["id"], own_borrowing.id)
+        self.assertEqual(len(res.data["results"]), 1)
+        self.assertEqual(res.data["results"][0]["id"], own_borrowing.id)
 
     def test_return_borrowing(self):
         borrowing = sample_borrowing(user=self.user)
@@ -206,7 +206,7 @@ class AdminBorrowingApiTests(APITestCase):
         res = self.client.get(BORROWING_URL)
 
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(res.data), 2)
+        self.assertEqual(len(res.data["results"]), 2)
 
     def test_admin_filter_by_user_id(self):
         other_user = sample_user(
@@ -218,8 +218,8 @@ class AdminBorrowingApiTests(APITestCase):
         res = self.client.get(f"{BORROWING_URL}?user_id={other_user.id}")
 
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(res.data), 1)
-        self.assertEqual(res.data[0]["id"], other_borrowing.id)
+        self.assertEqual(len(res.data["results"]), 1)
+        self.assertEqual(res.data["results"][0]["id"], other_borrowing.id)
 
     def test_admin_invalid_user_id_returns_400(self):
         res = self.client.get(f"{BORROWING_URL}?user_id=invalid")

@@ -37,8 +37,10 @@ class UnauthenticatedBookApiTests(APITestCase):
         books = [book_3.title, book_2.title, book_1.title]
 
         self.assertEqual(res.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(res.data), 3)
-        self.assertListEqual(books, [book["title"] for book in res.data])
+        self.assertEqual(len(res.data["results"]), 3)
+        self.assertListEqual(
+            books, [book["title"] for book in res.data["results"]]
+        )
 
     def test_retrieve_book(self):
         book = sample_book()
