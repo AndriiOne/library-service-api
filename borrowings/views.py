@@ -94,13 +94,16 @@ class BorrowingViewSet(
     def return_borrowing(self, request, pk=None):
         borrowing = self.get_object()
 
-        if borrowing.actual_return_date:
-            return Response(
-                {"detail": "Borrowing has already been returned."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
         with transaction.atomic():
+            borrowing = Borrowing.objects.select_for_update().get(
+                pk=borrowing.pk
+            )
+            if borrowing.actual_return_date:
+                return Response(
+                    {"detail": "Borrowing has already been returned."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
             borrowing.actual_return_date = timezone.localdate()
             borrowing.save()
 
