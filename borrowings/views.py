@@ -5,6 +5,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
@@ -37,13 +38,20 @@ class BorrowingViewSet(
         else:
             user_id = self.request.query_params.get("user_id")
 
-            if user_id and user_id.isdigit():
-                queryset = queryset.filter(user=user_id)
+            if user_id is not None:
+                if user_id.isdigit():
+                    queryset = queryset.filter(user=user_id)
+                else:
+                    raise ValidationError(
+                        {"user_id": "Must be a positive integer."}
+                    )
 
         is_active = self.request.query_params.get("is_active")
 
         if is_active == "true":
             queryset = queryset.filter(actual_return_date__isnull=True)
+        elif is_active == "false":
+            queryset = queryset.filter(actual_return_date__isnull=False)
 
         return queryset
 
@@ -55,8 +63,8 @@ class BorrowingViewSet(
             OpenApiParameter(
                 "is_active",
                 type=OpenApiTypes.STR,
-                description="Only active (not returned)"
-                " borrowings (ex. ?is_active=true)",
+                description="true: only active (not returned) borrowings, "
+                "false: only returned ones (ex. ?is_active=false)",
             ),
             OpenApiParameter(
                 "user_id",
@@ -86,13 +94,16 @@ class BorrowingViewSet(
     def return_borrowing(self, request, pk=None):
         borrowing = self.get_object()
 
-        if borrowing.actual_return_date:
-            return Response(
-                {"detail": "Borrowing has already been returned."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
         with transaction.atomic():
+            borrowing = Borrowing.objects.select_for_update().get(
+                pk=borrowing.pk
+            )
+            if borrowing.actual_return_date:
+                return Response(
+                    {"detail": "Borrowing has already been returned."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
             borrowing.actual_return_date = timezone.localdate()
             borrowing.save()
 

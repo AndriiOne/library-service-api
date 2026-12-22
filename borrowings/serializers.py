@@ -47,6 +47,13 @@ class BorrowingCreateSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         with transaction.atomic():
+            book = Book.objects.select_for_update().get(
+                pk=validated_data["book"].pk
+            )
+            if book.inventory == 0:
+                raise serializers.ValidationError(
+                    {"book": "Book is not available"}
+                )
             borrowing = Borrowing.objects.create(**validated_data)
             Book.objects.filter(pk=borrowing.book.pk).update(
                 inventory=F("inventory") - 1
